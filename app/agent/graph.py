@@ -28,7 +28,8 @@ class AgentGraphRunner:
     async def run(self, state: AgentState) -> AgentState:
         current = start_run(state) if state.status == AgentRunStatus.QUEUED else state
 
-        for node in self._nodes:
+        start_index = min(current.current_step, len(self._nodes))
+        for node in self._nodes[start_index:]:
             stop_status = should_stop_before_node(current)
             if stop_status == AgentRunStatus.CANCELLED:
                 return cancel_run(current)

@@ -9,7 +9,7 @@ import hashlib
 import json
 from collections.abc import Sequence
 from decimal import Decimal
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import Select, func, select
@@ -17,6 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.enums import AgentRunStatus
 from app.db.models.agent_run import AgentCheckpoint, AgentEvent, AgentRun, JsonDict
+
+if TYPE_CHECKING:
+    from app.agent.state import AgentState
 
 
 class AgentRunRepository:
@@ -52,6 +55,32 @@ class AgentRunRepository:
     async def get_owned(self, *, run_id: UUID, owner_id: UUID) -> AgentRun | None:
         statement = select(AgentRun).where(AgentRun.id == run_id, AgentRun.owner_id == owner_id)
         return cast(AgentRun | None, await self._session.scalar(statement))
+
+    async def list_by_statuses(self, statuses: Sequence[AgentRunStatus]) -> Sequence[AgentRun]:
+        statement = (
+            select(AgentRun)
+            .where(AgentRun.status.in_([status.value for status in statuses]))
+            .order_by(AgentRun.created_at.asc())
+        )
+        return (await self._session.scalars(statement)).all()
+
+    async def persist_state(self, state: "AgentState") -> AgentRun:
+        from app.agent.state import AgentState
+
+        state = AgentState.model_validate(state)
+        run = await self.get_by_id(state.run_id)
+        if run is None:
+            raise ValueError("agent run does not exist")
+        run.status = state.status.value
+        run.plan = state.plan
+        run.current_step = state.current_step
+        run.used_prompt_tokens = state.used_prompt_tokens
+        run.used_completion_tokens = state.used_completion_tokens
+        run.estimated_cost_usd = state.estimated_cost_usd
+        run.final_answer = {"text": state.final_answer} if state.final_answer is not None else None
+        run.last_error = state.last_error.model_dump(mode="json") if state.last_error else None
+        await self._session.flush()
+        return run
 
     async def append_event(
         self,

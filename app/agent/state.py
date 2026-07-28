@@ -105,7 +105,11 @@ class AgentState(BaseModel):
         value: datetime,
         info: ValidationInfo,
     ) -> datetime:
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
         created_at = info.data.get("created_at")
+        if isinstance(created_at, datetime) and created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=UTC)
         if isinstance(created_at, datetime) and value < created_at:
             raise ValueError("updated_at must not be earlier than created_at")
         return value
