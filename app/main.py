@@ -12,9 +12,11 @@ from fastapi import FastAPI
 from prometheus_client import make_asgi_app
 
 from app.api.router import api_router
+from app.core.auth import ApiKeyStore
 from app.core.config import Settings, get_settings
 from app.core.health import DependencyHealthChecker
 from app.core.logging import configure_logging
+from app.core.rate_limiter import InMemoryRateLimiter
 from app.db.session import create_sessionmaker
 
 
@@ -29,6 +31,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = resolved_settings
         app.state.health_checker = DependencyHealthChecker(resolved_settings)
         app.state.db_sessionmaker = create_sessionmaker(resolved_settings)
+        app.state.api_key_store = ApiKeyStore.from_records(resolved_settings.api_key_records)
+        app.state.rate_limiter = InMemoryRateLimiter()
+        app.state.idempotency_keys = {}
         yield
 
     app = FastAPI(

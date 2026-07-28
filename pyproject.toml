@@ -17,6 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
+agent-create-api-key = "app.cli.create_api_key:main"
 agent-index-knowledge = "app.cli.index_knowledge:main"
 
 [project.optional-dependencies]
