@@ -3,6 +3,7 @@
 from app.agent.enums import ToolCallStatus
 from app.agent.state import AgentState, ToolCall, utc_now
 from app.agent.transitions import complete_node_step
+from app.core.metrics import TOOL_CALLS_TOTAL
 from app.tools.base import ToolExecutionContext
 from app.tools.registry import ToolRegistry
 
@@ -37,6 +38,7 @@ async def _execute_one(
         context=context,
     )
     if result.success:
+        TOOL_CALLS_TOTAL.labels(tool_name=current.tool_name, status="succeeded").inc()
         return current.model_copy(
             update={
                 "status": ToolCallStatus.SUCCEEDED,
@@ -48,6 +50,7 @@ async def _execute_one(
     if result.retryable and current.attempt < MAX_TOOL_ATTEMPTS:
         retry_call = current.model_copy(update={"attempt": current.attempt + 1})
         return await _execute_one(retry_call, registry=registry, context=context)
+    TOOL_CALLS_TOTAL.labels(tool_name=current.tool_name, status="failed").inc()
     return current.model_copy(
         update={
             "status": ToolCallStatus.FAILED,

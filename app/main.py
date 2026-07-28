@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from prometheus_client import make_asgi_app
 
+from app.api.middleware import RequestObservabilityMiddleware
 from app.api.router import api_router
 from app.core.auth import ApiKeyStore
 from app.core.config import Settings, get_settings
@@ -43,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url="/docs" if resolved_settings.enable_openapi else None,
         redoc_url="/redoc" if resolved_settings.enable_openapi else None,
     )
+    app.add_middleware(RequestObservabilityMiddleware)
     app.include_router(api_router)
     app.mount("/metrics", make_asgi_app())
     return app

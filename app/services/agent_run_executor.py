@@ -9,6 +9,7 @@ from uuid import UUID
 
 from app.agent.graph import AgentGraphRunner
 from app.agent.state import AgentState
+from app.core.metrics import AGENT_RUNS_TOTAL
 from app.db.models import AgentRun
 from app.db.repositories.agent_runs import AgentRunRepository
 
@@ -51,6 +52,7 @@ class AgentRunExecutor:
             event_type="worker.run_finished",
             data={"status": final_state.status.value},
         )
+        AGENT_RUNS_TOTAL.labels(status=final_state.status.value).inc()
         return final_state
 
 
