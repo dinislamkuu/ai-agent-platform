@@ -15,6 +15,7 @@ from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.health import DependencyHealthChecker
 from app.core.logging import configure_logging
+from app.db.session import create_sessionmaker
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,6 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.settings = resolved_settings
         app.state.health_checker = DependencyHealthChecker(resolved_settings)
+        app.state.db_sessionmaker = create_sessionmaker(resolved_settings)
         yield
 
     app = FastAPI(
