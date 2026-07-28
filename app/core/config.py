@@ -26,6 +26,14 @@ class Settings(BaseSettings):
         default="postgresql+asyncpg://technical_agent:technical_agent@localhost:5432/technical_agent"
     )
     redis_url: str = Field(default="redis://localhost:6379/0")
+    llm_base_url: str = Field(default="https://api.openai.com")
+    llm_api_key: str | None = Field(default=None)
+    llm_model: str = Field(default="gpt-4o-mini")
+    llm_connect_timeout_seconds: float = Field(default=5.0, gt=0)
+    llm_read_timeout_seconds: float = Field(default=30.0, gt=0)
+    llm_write_timeout_seconds: float = Field(default=10.0, gt=0)
+    llm_pool_timeout_seconds: float = Field(default=5.0, gt=0)
+    max_structured_output_repairs: int = Field(default=2, ge=0, le=2)
 
 
 @lru_cache(maxsize=1)
