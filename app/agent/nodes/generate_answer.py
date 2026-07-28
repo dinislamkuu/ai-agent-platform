@@ -3,13 +3,14 @@
 from app.agent.enums import ToolCallStatus
 from app.agent.state import AgentState
 from app.agent.transitions import complete_node_step, complete_run
+from app.core.redaction import redact_text
 
 
 async def generate_answer(state: AgentState) -> AgentState:
     progressed = complete_node_step(state)
     if progressed.is_terminal:
         return progressed
-    return complete_run(progressed, _build_final_answer(progressed))
+    return complete_run(progressed, redact_text(_build_final_answer(progressed)))
 
 
 def _build_final_answer(state: AgentState) -> str:

@@ -16,6 +16,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.enums import AgentRunStatus
+from app.core.redaction import redact_json
 from app.db.models.agent_run import AgentCheckpoint, AgentEvent, AgentRun, JsonDict
 
 if TYPE_CHECKING:
@@ -94,7 +95,7 @@ class AgentRunRepository:
             run_id=run_id,
             sequence=sequence,
             event_type=event_type,
-            data=data or {},
+            data=cast(JsonDict, redact_json(data or {})),
         )
         self._session.add(event)
         await self._session.flush()
