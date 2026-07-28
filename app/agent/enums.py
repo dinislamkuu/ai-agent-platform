@@ -16,3 +16,37 @@ class AgentRunStatus(StrEnum):
     CANCELLED = "cancelled"
     STEP_LIMIT_EXCEEDED = "step_limit_exceeded"
     BUDGET_EXCEEDED = "budget_exceeded"
+
+
+class AgentNodeName(StrEnum):
+    CLASSIFY_REQUEST = "classify_request"
+    CREATE_PLAN = "create_plan"
+    CHOOSE_TOOL = "choose_tool"
+    EXECUTE_TOOL = "execute_tool"
+    VALIDATE_RESULT = "validate_result"
+    GENERATE_ANSWER = "generate_answer"
+
+
+class AgentMessageRole(StrEnum):
+    SYSTEM = "system"
+    DEVELOPER = "developer"
+    USER = "user"
+    ASSISTANT = "assistant"
+    TOOL = "tool"
+
+
+class ContentTrustLevel(StrEnum):
+    SYSTEM = "system"
+    DEVELOPER = "developer"
+    USER = "user"
+    TOOL_METADATA = "tool_metadata"
+    TOOL_RESULT = "tool_result"
+    RETRIEVED_DOCUMENT = "retrieved_document"
+
+
+class ToolCallStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
