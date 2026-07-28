@@ -1,0 +1,8 @@
+title = "tool-using-ai-agent gitleaks config"
+
+[allowlist]
+description = "Тестовые значения из unit tests не являются реальными секретами."
+regexes = [
+  '''secret-test-key''',
+  '''API_TOKEN=abcdef1234567890''',
+]

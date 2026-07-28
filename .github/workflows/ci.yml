@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+
+      - name: Ruff
+        run: |
+          ruff format --check .
+          ruff check .
+
+      - name: Mypy
+        run: mypy app tests
+
+      - name: Pytest
+        run: pytest
+
+      - name: Alembic offline SQL
+        run: alembic upgrade head --sql >/tmp/alembic.sql
+
+      - name: Verify tool manifest
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from app.tools.registry import create_default_registry
+          create_default_registry().verify_manifest(Path("app/tools/manifest.json"))
+          PY
