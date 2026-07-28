@@ -46,7 +46,10 @@ class CalculatorTool(BaseTool[CalculatorArguments, CalculatorResult]):
         context: ToolExecutionContext,
     ) -> CalculatorResult:
         del context
-        tree = ast.parse(arguments.expression, mode="eval")
+        try:
+            tree = ast.parse(arguments.expression, mode="eval")
+        except SyntaxError as exc:
+            raise CalculatorPolicyError("expression is not valid arithmetic syntax") from exc
         _validate_tree_shape(tree)
         result = _evaluate(tree.body)
         _ensure_result_in_range(result)

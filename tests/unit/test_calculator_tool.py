@@ -73,3 +73,11 @@ async def test_calculator_rejects_invalid_arguments_before_execution() -> None:
 
     assert result.success is False
     assert result.error_code == "invalid_tool_arguments"
+
+
+async def test_calculator_wraps_invalid_syntax_in_tool_result() -> None:
+    result = await execute_expression("what is 2 + 2")
+
+    assert result.success is False
+    assert result.error_code == "calculator_policy_violation"
+    assert result.retryable is False

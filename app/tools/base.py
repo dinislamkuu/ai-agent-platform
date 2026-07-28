@@ -5,6 +5,7 @@
 случайного исполнения произвольных модулей.
 """
 
+import asyncio
 from abc import ABC, abstractmethod
 from time import monotonic
 from typing import Any, ClassVar
@@ -42,13 +43,27 @@ class BaseTool[ArgsT: BaseModel, ResultT: BaseModel](ABC):
         started = monotonic()
         try:
             arguments = self.args_model.model_validate(raw_arguments)
-            result = await self.execute(arguments, context)
+            result = await asyncio.wait_for(
+                self.execute(arguments, context),
+                timeout=self.timeout_seconds,
+            )
+        except TimeoutError:
+            return self._failure(
+                "tool_timeout", "tool execution timed out", started, retryable=True
+            )
         except ValidationError as exc:
             return self._failure("invalid_tool_arguments", str(exc), started, retryable=False)
         except ToolExecutionError as exc:
             return self._failure(exc.code, str(exc), started, retryable=exc.retryable)
         except ToolPolicyError as exc:
             return self._failure(exc.code, str(exc), started, retryable=False)
+        except Exception:
+            return self._failure(
+                "internal_tool_error",
+                "tool execution failed",
+                started,
+                retryable=False,
+            )
 
         return ToolExecutionResult(
             success=True,
