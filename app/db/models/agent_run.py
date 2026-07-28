@@ -149,3 +149,42 @@ class AgentToolCall(Base):
         CheckConstraint("attempt >= 1", name="ck_agent_tool_calls_attempt_positive"),
         UniqueConstraint("run_id", "idempotency_key", name="uq_agent_tool_calls_run_idempotency"),
     )
+
+
+class KnowledgeDocument(Base):
+    __tablename__ = "knowledge_documents"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    source_path: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    tags: Mapped[JsonList] = mapped_column(json_type, nullable=False, default=list)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    document_id: Mapped[UUID] = mapped_column(
+        ForeignKey("knowledge_documents.id", ondelete="CASCADE"), index=True
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    embedding: Mapped[JsonList] = mapped_column(json_type, nullable=False)
+    metadata_: Mapped[JsonDict] = mapped_column("metadata", json_type, nullable=False, default=dict)
+    quarantined: Mapped[bool] = mapped_column(nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("chunk_index >= 0", name="ck_knowledge_chunks_index_non_negative"),
+        UniqueConstraint("document_id", "chunk_index", name="uq_knowledge_chunks_document_index"),
+    )

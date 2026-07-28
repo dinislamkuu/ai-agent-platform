@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     llm_write_timeout_seconds: float = Field(default=10.0, gt=0)
     llm_pool_timeout_seconds: float = Field(default=5.0, gt=0)
     max_structured_output_repairs: int = Field(default=2, ge=0, le=2)
+    embedding_model: str = Field(default="text-embedding-3-small")
+    embedding_dimensions: int = Field(default=1536, ge=1, le=4096)
+    knowledge_dir: str = Field(default="data/knowledge")
 
 
 @lru_cache(maxsize=1)

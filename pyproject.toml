@@ -7,6 +7,7 @@ dependencies = [
     "alembic>=1.14.0,<2.0.0",
     "asyncpg>=0.30.0,<1.0.0",
     "fastapi>=0.115.0,<1.0.0",
+    "httpx>=0.28.0,<1.0.0",
     "prometheus-client>=0.22.0,<1.0.0",
     "pydantic>=2.10.0,<3.0.0",
     "pydantic-settings>=2.7.0,<3.0.0",
@@ -15,10 +16,12 @@ dependencies = [
     "uvicorn[standard]>=0.34.0,<1.0.0",
 ]
 
+[project.scripts]
+agent-index-knowledge = "app.cli.index_knowledge:main"
+
 [project.optional-dependencies]
 dev = [
     "aiosqlite>=0.20.0,<1.0.0",
-    "httpx>=0.28.0,<1.0.0",
     "mypy>=1.14.0,<2.0.0",
     "pytest>=8.3.0,<9.0.0",
     "pytest-asyncio>=0.25.0,<1.0.0",

@@ -5,6 +5,11 @@
     "metadata_sha256": "4ed173eb74db4e886bc7231db4a012548bb6540f6300026907ca3d75e7b3b3a6"
   },
   {
+    "name": "knowledge_search",
+    "version": "1",
+    "metadata_sha256": "8e72eddcd6684ab3b0bfc25731801905e60a4af86aacfddb48f89f239bf64c93"
+  },
+  {
     "name": "usage_statistics",
     "version": "1",
     "metadata_sha256": "910037d0bbae8805556908a7e2320158c143b80a404f468b433d5166131fd620"
