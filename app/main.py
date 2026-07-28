@@ -1,0 +1,44 @@
+"""Точка сборки FastAPI-приложения.
+
+Модуль оставляет создание приложения явной функцией, чтобы тесты и worker могли
+поднимать тот же объект с переопределёнными зависимостями без побочных эффектов
+на этапе import.
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from prometheus_client import make_asgi_app
+
+from app.api.router import api_router
+from app.core.config import Settings, get_settings
+from app.core.health import DependencyHealthChecker
+from app.core.logging import configure_logging
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Создаёт приложение и регистрирует только инфраструктурные endpoints этапа 1."""
+
+    resolved_settings = settings or get_settings()
+    configure_logging(resolved_settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.settings = resolved_settings
+        app.state.health_checker = DependencyHealthChecker(resolved_settings)
+        yield
+
+    app = FastAPI(
+        title=resolved_settings.app_name,
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if resolved_settings.enable_openapi else None,
+        redoc_url="/redoc" if resolved_settings.enable_openapi else None,
+    )
+    app.include_router(api_router)
+    app.mount("/metrics", make_asgi_app())
+    return app
+
+
+app = create_app()
