@@ -3,5 +3,12 @@
 from app.tools.calculator import CalculatorTool
 from app.tools.registry import ToolRegistry, create_default_registry
 from app.tools.result import ToolExecutionResult
+from app.tools.usage_statistics import UsageStatisticsTool
 
-__all__ = ["CalculatorTool", "ToolExecutionResult", "ToolRegistry", "create_default_registry"]
+__all__ = [
+    "CalculatorTool",
+    "ToolExecutionResult",
+    "ToolRegistry",
+    "UsageStatisticsTool",
+    "create_default_registry",
+]

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.tools.base import BaseTool, ToolExecutionContext
 from app.tools.calculator import CalculatorTool
 from app.tools.result import ToolExecutionResult
+from app.tools.usage_statistics import UsageStatisticsTool
 
 
 class ToolManifestEntry(BaseModel):
@@ -72,7 +73,7 @@ class ToolManifestMismatchError(ValueError):
 
 
 def create_default_registry() -> ToolRegistry:
-    return ToolRegistry([CalculatorTool()])
+    return ToolRegistry([CalculatorTool(), UsageStatisticsTool()])
 
 
 def tool_metadata_hash(tool: BaseTool[Any, Any]) -> str:

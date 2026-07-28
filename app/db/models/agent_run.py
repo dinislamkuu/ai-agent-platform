@@ -120,3 +120,32 @@ class AgentEvent(Base):
         CheckConstraint("sequence >= 1", name="ck_agent_events_sequence_positive"),
         UniqueConstraint("run_id", "sequence", name="uq_agent_events_run_sequence"),
     )
+
+
+class AgentToolCall(Base):
+    __tablename__ = "agent_tool_calls"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    run_id: Mapped[UUID] = mapped_column(
+        ForeignKey("agent_runs.id", ondelete="CASCADE"), index=True
+    )
+    step: Mapped[int] = mapped_column(Integer, nullable=False)
+    tool_name: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    arguments: Mapped[JsonDict] = mapped_column(json_type, nullable=False)
+    status: Mapped[str] = mapped_column(String(64), nullable=False)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    result: Mapped[JsonDict | None] = mapped_column(json_type, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    retryable: Mapped[bool] = mapped_column(nullable=False, default=False)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    idempotency_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("step >= 0", name="ck_agent_tool_calls_step_non_negative"),
+        CheckConstraint("attempt >= 1", name="ck_agent_tool_calls_attempt_positive"),
+        UniqueConstraint("run_id", "idempotency_key", name="uq_agent_tool_calls_run_idempotency"),
+    )

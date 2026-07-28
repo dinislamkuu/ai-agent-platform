@@ -9,14 +9,18 @@ from abc import ABC, abstractmethod
 from time import monotonic
 from typing import Any, ClassVar
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.tools.result import ToolExecutionResult
 
 
 class ToolExecutionContext(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     run_id: str
     owner_id: str
+    db_session: AsyncSession | None = Field(default=None, exclude=True)
 
 
 class BaseTool[ArgsT: BaseModel, ResultT: BaseModel](ABC):
