@@ -9,6 +9,9 @@ from collections.abc import Awaitable, Callable
 
 from app.agent.enums import AgentRunStatus
 from app.agent.nodes import classify_request, create_plan, generate_answer
+from app.agent.nodes.choose_tool import choose_tool
+from app.agent.nodes.execute_tool import execute_tool_calls
+from app.agent.nodes.validate_result import validate_result
 from app.agent.policies.stopping import should_stop_before_node
 from app.agent.state import AgentState
 from app.agent.transitions import (
@@ -17,13 +20,34 @@ from app.agent.transitions import (
     mark_step_limit_exceeded,
     start_run,
 )
+from app.tools.base import ToolExecutionContext
+from app.tools.registry import ToolRegistry, create_default_registry
 
 AgentNode = Callable[[AgentState], Awaitable[AgentState]]
 
 
 class AgentGraphRunner:
-    def __init__(self, nodes: list[AgentNode] | None = None) -> None:
-        self._nodes = nodes or [classify_request, create_plan, generate_answer]
+    def __init__(
+        self,
+        nodes: list[AgentNode] | None = None,
+        *,
+        tool_registry: ToolRegistry | None = None,
+        tool_context: ToolExecutionContext | None = None,
+    ) -> None:
+        registry = tool_registry or create_default_registry()
+        self._nodes = nodes or [
+            classify_request,
+            create_plan,
+            choose_tool,
+            lambda state: execute_tool_calls(
+                state,
+                registry=registry,
+                context=tool_context
+                or ToolExecutionContext(run_id=str(state.run_id), owner_id=str(state.owner_id)),
+            ),
+            validate_result,
+            generate_answer,
+        ]
 
     async def run(self, state: AgentState) -> AgentState:
         current = start_run(state) if state.status == AgentRunStatus.QUEUED else state

@@ -129,7 +129,7 @@ async def test_worker_resumes_from_latest_checkpoint(
 
     assert run is not None
     assert run.status == AgentRunStatus.SUCCEEDED.value
-    assert run.current_step == 3
+    assert run.current_step == 6
 
 
 async def test_worker_does_not_ack_when_lock_is_contended(
