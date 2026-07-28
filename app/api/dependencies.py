@@ -15,6 +15,7 @@ from app.core.config import Settings
 from app.core.health import HealthChecker
 from app.core.rate_limiter import RateLimiter
 from app.db.session import iter_session
+from app.worker.queue import RunQueue
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -31,6 +32,10 @@ def get_api_key_store(request: Request) -> ApiKeyStore:
 
 def get_rate_limiter(request: Request) -> RateLimiter:
     return cast(RateLimiter, request.app.state.rate_limiter)
+
+
+def get_run_queue(request: Request) -> RunQueue:
+    return cast(RunQueue, request.app.state.run_queue)
 
 
 def get_db_sessionmaker(request: Request) -> async_sessionmaker[AsyncSession]:
@@ -89,3 +94,4 @@ async def enforce_rate_limit(
 
 
 AuthPrincipalDep = Annotated[ApiPrincipal, Depends(authenticate_api_key)]
+RunQueueDep = Annotated[RunQueue, Depends(get_run_queue)]

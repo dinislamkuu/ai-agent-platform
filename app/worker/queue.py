@@ -28,6 +28,9 @@ class RunQueue(Protocol):
     async def ack(self, message_id: str) -> None:
         """Подтверждает обработку message."""
 
+    async def read(self, *, consumer_name: str, block_ms: int, count: int) -> list[QueueMessage]:
+        """Читает новые messages из consumer group."""
+
 
 class RedisRunQueue:
     def __init__(
@@ -52,6 +55,20 @@ class RedisRunQueue:
 
     async def ack(self, message_id: str) -> None:
         await self._redis.xack(self._stream_name, self._group_name, message_id)
+
+    async def read(self, *, consumer_name: str, block_ms: int, count: int) -> list[QueueMessage]:
+        raw_streams = await self._redis.xreadgroup(
+            self._group_name,
+            consumer_name,
+            streams={self._stream_name: ">"},
+            count=count,
+            block=block_ms,
+        )
+        messages: list[QueueMessage] = []
+        for _stream_name, raw_messages in raw_streams:
+            for message_id, fields in raw_messages:
+                messages.append(parse_queue_message(str(message_id), fields))
+        return messages
 
 
 def parse_queue_message(message_id: str, fields: dict[Any, Any]) -> QueueMessage:

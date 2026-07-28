@@ -5,9 +5,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Request, Response, status
 
-from app.api.dependencies import AuthPrincipalDep, DbSessionDep, enforce_rate_limit, require_scope
+from app.api.dependencies import (
+    AuthPrincipalDep,
+    DbSessionDep,
+    RunQueueDep,
+    enforce_rate_limit,
+    require_scope,
+)
 from app.db.repositories.agent_runs import AgentRunRepository
 from app.schemas.agent_runs import AgentEventResponse, AgentRunResponse, CreateAgentRunRequest
+from app.worker.queue import AgentRunJob
 
 router = APIRouter(prefix="/v1/agent/runs", tags=["agent-runs"])
 
@@ -18,6 +25,7 @@ async def create_agent_run(
     request: Request,
     principal: AuthPrincipalDep,
     session: DbSessionDep,
+    run_queue: RunQueueDep,
     response: Response,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> AgentRunResponse:
@@ -41,6 +49,7 @@ async def create_agent_run(
     )
     await repository.append_event(run_id=run.id, event_type="api.run_created")
     await session.commit()
+    await run_queue.enqueue(AgentRunJob(run_id=run.id))
     if idempotency_key:
         request.app.state.idempotency_keys[(principal.owner_id, idempotency_key)] = run.id
     return AgentRunResponse(id=run.id, status=run.status)

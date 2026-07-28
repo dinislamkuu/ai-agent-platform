@@ -12,7 +12,7 @@ from app.db.repositories.agent_runs import AgentRunRepository
 from app.services.agent_run_executor import AgentRunExecutor
 from app.worker.consumer import AgentWorker, PendingRunRecovery
 from app.worker.locks import InMemoryRunLock
-from app.worker.queue import AgentRunJob, RunQueue
+from app.worker.queue import AgentRunJob, QueueMessage, RunQueue
 
 
 class FakeQueue(RunQueue):
@@ -26,6 +26,9 @@ class FakeQueue(RunQueue):
 
     async def ack(self, message_id: str) -> None:
         self.acked.append(message_id)
+
+    async def read(self, *, consumer_name: str, block_ms: int, count: int) -> list[QueueMessage]:
+        return []
 
 
 @pytest.fixture

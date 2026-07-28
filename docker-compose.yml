@@ -16,6 +16,22 @@ services:
     ports:
       - "8000:8000"
 
+  worker:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-local}
+    command: ["python", "-m", "app.worker.main"]
+    environment:
+      APP_ENV: local
+      DATABASE_URL: postgresql+asyncpg://technical_agent:technical_agent@postgres:5432/technical_agent
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   postgres:
     image: pgvector/pgvector:pg16
     environment:

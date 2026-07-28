@@ -11,10 +11,29 @@ from app.core.rate_limiter import InMemoryRateLimiter
 from app.db.base import Base
 from app.db.repositories.agent_runs import AgentRunRepository
 from app.main import create_app
+from app.worker.queue import AgentRunJob, QueueMessage, RunQueue
+
+
+class FakeQueue(RunQueue):
+    def __init__(self) -> None:
+        self.enqueued: list[AgentRunJob] = []
+        self.acked: list[str] = []
+
+    async def enqueue(self, job: AgentRunJob) -> str:
+        self.enqueued.append(job)
+        return str(len(self.enqueued))
+
+    async def ack(self, message_id: str) -> None:
+        self.acked.append(message_id)
+
+    async def read(self, *, consumer_name: str, block_ms: int, count: int) -> list[QueueMessage]:
+        return []
 
 
 @pytest.fixture
-async def api_client() -> AsyncIterator[tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession]]]:
+async def api_client() -> AsyncIterator[
+    tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession], FakeQueue]
+]:
     owner_id = uuid4()
     settings = Settings(
         app_env="test",
@@ -35,16 +54,17 @@ async def api_client() -> AsyncIterator[tuple[AsyncClient, UUID, async_sessionma
             scopes={"runs:create", "runs:read"},
         )
         app.state.rate_limiter = InMemoryRateLimiter()
+        app.state.run_queue = FakeQueue()
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
-            yield client, owner_id, app.state.db_sessionmaker
+            yield client, owner_id, app.state.db_sessionmaker, app.state.run_queue
     await engine.dispose()
 
 
 async def test_create_run_rejects_invalid_key(
-    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession]],
+    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession], FakeQueue],
 ) -> None:
-    client, _, _ = api_client
+    client, _, _, _ = api_client
 
     response = await client.post(
         "/v1/agent/runs",
@@ -56,9 +76,9 @@ async def test_create_run_rejects_invalid_key(
 
 
 async def test_create_run_is_idempotent(
-    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession]],
+    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession], FakeQueue],
 ) -> None:
-    client, _, _ = api_client
+    client, _, _, queue = api_client
     headers = {"X-API-Key": "secret-test-key", "Idempotency-Key": "same-request"}
 
     first = await client.post("/v1/agent/runs", headers=headers, json={"query": "test"})
@@ -67,12 +87,13 @@ async def test_create_run_is_idempotent(
     assert first.status_code == 202
     assert second.status_code == 202
     assert first.json()["id"] == second.json()["id"]
+    assert len(queue.enqueued) == 1
 
 
 async def test_read_events_hides_foreign_run(
-    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession]],
+    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession], FakeQueue],
 ) -> None:
-    client, _, sessionmaker = api_client
+    client, _, sessionmaker, _ = api_client
     async with sessionmaker() as session:
         run = await AgentRunRepository(session).create_run(
             owner_id=uuid4(),
@@ -91,9 +112,9 @@ async def test_read_events_hides_foreign_run(
 
 
 async def test_rate_limit_returns_retry_after(
-    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession]],
+    api_client: tuple[AsyncClient, UUID, async_sessionmaker[AsyncSession], FakeQueue],
 ) -> None:
-    client, _, _ = api_client
+    client, _, _, _ = api_client
     headers = {"X-API-Key": "secret-test-key"}
 
     assert (
@@ -124,6 +145,7 @@ async def test_scope_enforcement_returns_403() -> None:
             scopes={"runs:read"},
         )
         app.state.rate_limiter = InMemoryRateLimiter()
+        app.state.run_queue = FakeQueue()
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             response = await client.post(

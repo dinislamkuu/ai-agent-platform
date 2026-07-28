@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from prometheus_client import make_asgi_app
+from redis.asyncio import Redis
 
 from app.api.middleware import RequestObservabilityMiddleware
 from app.api.router import api_router
@@ -19,6 +20,7 @@ from app.core.health import DependencyHealthChecker
 from app.core.logging import configure_logging
 from app.core.rate_limiter import InMemoryRateLimiter
 from app.db.session import create_sessionmaker
+from app.worker.queue import RedisRunQueue
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -34,8 +36,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db_sessionmaker = create_sessionmaker(resolved_settings)
         app.state.api_key_store = ApiKeyStore.from_records(resolved_settings.api_key_records)
         app.state.rate_limiter = InMemoryRateLimiter()
+        app.state.redis_client = Redis.from_url(resolved_settings.redis_url, decode_responses=True)
+        app.state.run_queue = RedisRunQueue(app.state.redis_client)
         app.state.idempotency_keys = {}
         yield
+        await app.state.redis_client.aclose()
 
     app = FastAPI(
         title=resolved_settings.app_name,
