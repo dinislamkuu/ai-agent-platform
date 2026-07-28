@@ -65,12 +65,13 @@ def test_fail_run_stores_typed_error() -> None:
     assert state.last_error.code == "provider_error"
 
 
-def test_complete_node_step_stops_at_step_limit() -> None:
+def test_complete_node_step_advances_resume_index() -> None:
     state = start_run(make_state(current_step=1, max_steps=1))
 
     next_state = complete_node_step(state)
 
-    assert next_state.status == AgentRunStatus.STEP_LIMIT_EXCEEDED
+    assert next_state.status == AgentRunStatus.RUNNING
+    assert next_state.current_step == 2
 
 
 def test_cancel_requested_blocks_new_tool_call() -> None:

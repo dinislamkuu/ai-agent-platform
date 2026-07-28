@@ -89,8 +89,6 @@ def mark_budget_exceeded(state: AgentState) -> AgentState:
 
 
 def complete_node_step(state: AgentState) -> AgentState:
-    if state.current_step >= state.max_steps:
-        return mark_step_limit_exceeded(state)
     return state.model_copy(
         update={"current_step": state.current_step + 1, "updated_at": utc_now()}
     )
@@ -119,5 +117,3 @@ def assert_can_start_tool_call(state: AgentState) -> None:
         raise StateTransitionError("cannot start a tool call after cancellation was requested")
     if state.is_terminal:
         raise StateTransitionError("cannot start a tool call for a terminal run")
-    if state.current_step >= state.max_steps:
-        raise StateTransitionError("cannot start a tool call after step limit")

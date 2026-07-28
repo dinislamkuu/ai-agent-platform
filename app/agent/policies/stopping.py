@@ -14,8 +14,6 @@ def should_stop_before_node(state: AgentState) -> AgentRunStatus | None:
         return state.status
     if state.status == AgentRunStatus.CANCEL_REQUESTED:
         return AgentRunStatus.CANCELLED
-    if state.current_step >= state.max_steps:
-        return AgentRunStatus.STEP_LIMIT_EXCEEDED
     if state.max_cost_usd is not None and state.estimated_cost_usd > state.max_cost_usd:
         return AgentRunStatus.BUDGET_EXCEEDED
     return None

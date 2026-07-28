@@ -37,11 +37,11 @@ async def test_graph_completes_placeholder_direct_answer_path() -> None:
     assert result.final_answer is not None
 
 
-async def test_graph_respects_step_limit_before_next_node() -> None:
+async def test_graph_does_not_spend_user_step_limit_on_internal_nodes() -> None:
     result = await AgentGraphRunner().run(make_state(max_steps=1))
 
-    assert result.status == AgentRunStatus.STEP_LIMIT_EXCEEDED
-    assert result.current_step == 1
+    assert result.status == AgentRunStatus.SUCCEEDED
+    assert result.current_step == 6
 
 
 async def test_graph_turns_cancel_request_into_cancelled_terminal() -> None:
