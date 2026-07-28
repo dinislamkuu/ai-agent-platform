@@ -21,6 +21,18 @@
 - Guardrails: content scanner, RAG quarantine, tool result validation, redaction.
 - CI/security gates: ruff, mypy, pytest, Alembic SQL, CodeQL, Semgrep, Gitleaks, Trivy, SBOM.
 
+## Текущие ограничения MVP
+
+- LLM client реализован и покрыт тестами, но default graph пока использует
+  детерминированные узлы выбора инструмента и генерации ответа.
+- Схема knowledge base создаёт pgvector column и HNSW index, но текущий
+  `KnowledgeSearchTool` выполняет cosine ranking в Python, чтобы unit tests
+  оставались SQLite-friendly.
+- Worker читает Redis Stream и запускается отдельным процессом, но checkpoint
+  сейчас сохраняется после выполнения graph целиком, а не после каждого node.
+- `max_steps` не считается количеством внутренних nodes; в текущем MVP это
+  публичный лимит будущих tool-итераций, а не resume index graph.
+
 ## Локальный запуск
 
 ```bash

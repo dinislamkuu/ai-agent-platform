@@ -16,6 +16,10 @@
 ищет базовые prompt-injection/secret-like patterns. Это не ML-classifier, а
 детерминированный MVP gate для CI и локального запуска.
 
+Scanner настроен как baseline guardrail, а не как полный multilingual detector.
+Для production следующая итерация должна добавить корпус тестов на русские и
+обфусцированные инструкции, чтобы снизить false negative и false positive.
+
 RAG ingest:
 
 - каждый chunk сканируется до сохранения;

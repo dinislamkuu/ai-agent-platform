@@ -17,6 +17,13 @@ curl -X POST http://127.0.0.1:8000/v1/agent/runs \
 Ожидаемо: `202 Accepted`, один `run_id`. Повтор с тем же `Idempotency-Key`
 возвращает тот же `run_id`.
 
+После создания run API публикует job в Redis Stream. Для автоматического
+исполнения должен быть запущен worker:
+
+```bash
+python -m app.worker.main
+```
+
 ## Polling events
 
 ```bash

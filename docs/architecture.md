@@ -27,9 +27,15 @@ START
   -> END
 ```
 
-`AgentGraphRunner` проверяет stopping rules перед каждым node: cancellation, step
-limit и budget limit. Resume работает через `current_step`: worker может загрузить
+`AgentGraphRunner` проверяет stopping rules перед каждым node: cancellation и
+budget limit. Resume работает через `current_step`: worker может загрузить
 последний checkpoint и продолжить с нужного node.
+
+В текущем MVP узлы `classify_request`, `create_plan`, `choose_tool` и
+`generate_answer` детерминированы. OpenAI-compatible client уже есть в
+`app/integrations/llm`, но он ещё не подключён к default graph. Это осознанный
+промежуточный слой: сначала фиксируется безопасный workflow, затем LLM получает
+строго типизированные места входа.
 
 ## Tool boundary
 
@@ -43,6 +49,10 @@ Worker получает jobs через Redis Streams, берёт per-run lock �
 `AgentRunExecutor`. Повторная доставка message безопасна: terminal run не
 исполняется повторно. Recovery requeues `queued`, `running` и `cancel_requested`
 runs после рестарта.
+
+Checkpoint сейчас пишется на границе executor после завершения graph. Для
+production-grade recovery следующий слой должен сохранять checkpoint после
+каждого node и идемпотентно записывать `agent_tool_calls` перед внешним вызовом.
 
 ## API boundary
 
