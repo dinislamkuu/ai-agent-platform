@@ -19,7 +19,8 @@ class RequestObservabilityMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         duration_ms = int((monotonic() - started) * 1000)
         response.headers["X-Request-ID"] = request_id
-        path = request.url.path
+        route = request.scope.get("route")
+        path = getattr(route, "path", request.url.path)
         HTTP_REQUESTS_TOTAL.labels(
             method=request.method,
             path=path,
