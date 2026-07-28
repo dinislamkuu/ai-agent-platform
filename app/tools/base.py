@@ -45,6 +45,8 @@ class BaseTool[ArgsT: BaseModel, ResultT: BaseModel](ABC):
             result = await self.execute(arguments, context)
         except ValidationError as exc:
             return self._failure("invalid_tool_arguments", str(exc), started, retryable=False)
+        except ToolExecutionError as exc:
+            return self._failure(exc.code, str(exc), started, retryable=exc.retryable)
         except ToolPolicyError as exc:
             return self._failure(exc.code, str(exc), started, retryable=False)
 
@@ -83,6 +85,13 @@ class BaseTool[ArgsT: BaseModel, ResultT: BaseModel](ABC):
 
 class ToolPolicyError(ValueError):
     code = "policy_violation"
+
+
+class ToolExecutionError(ValueError):
+    def __init__(self, message: str, *, code: str, retryable: bool) -> None:
+        super().__init__(message)
+        self.code = code
+        self.retryable = retryable
 
 
 def _duration_ms(started: float) -> int:
